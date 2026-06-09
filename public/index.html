@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuPastel Portal - Descargas</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f7ebe8; color: #4a4a4a; display: flex; flex-direction: column; min-height: 100vh; }
+        
+        /* Barra de Navegación */
+        .navbar { background-color: #e2ece9; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .navbar h1 { font-size: 1.4rem; color: #5c7a70; font-weight: 600; letter-spacing: 0.5px; }
+        .navbar a { color: #7a5c5c; text-decoration: none; font-weight: 600; font-size: 0.95rem; transition: color 0.2s; }
+        .navbar a:hover { color: #bd8a8a; }
+
+        .main-content { flex: 1; display: flex; justify-content: center; align-items: center; padding: 40px 20px; }
+        .card { background: white; width: 100%; max-width: 550px; padding: 35px; border-radius: 16px; box-shadow: 0 10px 25px rgba(165, 140, 140, 0.15); }
+        
+        /* Login Estilo Menta */
+        .login-box { background-color: #f0f7f4; border-radius: 12px; padding: 25px; border: 1px solid #e2ece9; }
+        .login-box h2 { text-align: center; margin-bottom: 25px; color: #4a635a; font-size: 1.6rem; }
+        
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem; color: #617c71; }
+        .form-group input { width: 100%; padding: 12px 16px; border: 1px solid #d2e2dc; border-radius: 8px; background-color: white; font-size: 1rem; transition: border 0.2s; color: #4a4a4a; }
+        .form-group input:focus { outline: none; border-color: #a3c4b7; box-shadow: 0 0 0 3px rgba(163,196,183,0.2); }
+        
+        .btn-mint { width: 100%; background-color: #a3c4b7; color: #2e443b; border: none; padding: 12px; font-size: 1rem; font-weight: 600; border-radius: 8px; cursor: pointer; transition: background 0.2s; }
+        .btn-mint:hover { background-color: #8fb5a6; }
+
+        /* Panel de Descargas Estilo Rosado Suave */
+        .panel-title { color: #7a5c5c; margin-bottom: 10px; font-size: 1.5rem; }
+        .panel-subtitle { color: #8a7373; margin-bottom: 25px; font-size: 0.95rem; }
+        .files-list { list-style: none; }
+        .file-item { background: #fff5f2; border: 1px solid #f2ded9; padding: 15px 20px; margin-bottom: 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; transition: transform 0.2s; }
+        .file-item:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.02); }
+        .file-info { display: flex; align-items: center; gap: 12px; }
+        .file-name { font-weight: 500; color: #5a4b4b; }
+        
+        .btn-download { background-color: #d1e3e7; color: #385359; text-decoration: none; padding: 8px 16px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; transition: background 0.2s; }
+        .btn-download:hover { background-color: #b9d5dc; }
+
+        .hidden { display: none !important; }
+        footer { text-align: center; padding: 20px; font-size: 0.85rem; color: #9e8b8b; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>DOCUPASTEL PORTAL</h1>
+    <a href="/logout" id="nav-logout" class="hidden">Cerrar Sesión</a>
+</nav>
+
+<div class="main-content">
+    <div class="card">
+        
+        <div id="login-section" class="login-box">
+            <h2>Login</h2>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="username" placeholder="Introduce tu usuario" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" placeholder="Introduce tu contraseña" required>
+                </div>
+                <button type="submit" class="btn-mint">Ingresar</button>
+            </form>
+        </div>
+
+        <div id="user-section" class="hidden">
+            <h2 class="panel-title">Panel de Descargas</h2>
+            <p class="panel-subtitle">Bienvenido, <b id="user-display" style="color:#bd8a8a;"></b>. Aquí tienes tus archivos disponibles para descargar:</p>
+            <ul id="files-list" class="files-list"></ul>
+        </div>
+
+    </div>
+</div>
+
+<footer>
+    Política de Privacidad &nbsp;&bull;&nbsp; Login 
+</footer>
+
+<script>
+    const loginForm = document.getElementById('login-form');
+    
+    async function checkSession() {
+        const res = await fetch('/api/current-user');
+        const user = await res.json();
+        
+        if (user) {
+            if (user.role === 'admin') {
+                window.location.href = '/admin.html';
+            } else {
+                document.getElementById('login-section').classList.add('hidden');
+                document.getElementById('user-section').classList.remove('hidden');
+                document.getElementById('nav-logout').classList.remove('hidden');
+                document.getElementById('user-display').innerText = user.username;
+                loadFiles();
+            }
+        }
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+
+        const res = await fetch('/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            window.location.href = data.redirect;
+        } else {
+            alert(data.message);
+        }
+    });
+
+    async function loadFiles() {
+        const res = await fetch('/api/files');
+        const files = await res.json();
+        const list = document.getElementById('files-list');
+        list.innerHTML = '';
+        
+        if(files.length === 0) {
+            list.innerHTML = '<li class="file-item" style="justify-content:center; color:gray;">No hay archivos subidos todavía.</li>';
+            return;
+        }
+
+        files.forEach(file => {
+            const li = document.createElement('li');
+            li.className = 'file-item';
+            li.innerHTML = `
+                <div class="file-info">
+                    <span class="file-name">${file.name}</span>
+                </div>
+                <a href="${file.url}" class="btn-download" download>Descargar</a>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    checkSession();
+</script>
+</body>
+</html>

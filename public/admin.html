@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuPastel Portal - Admin</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #dee4f4; color: #3a3f4d; display: flex; flex-direction: column; min-height: 100vh; }
+        
+        /* Barra de Navegación */
+        .navbar { background-color: #dee4f4; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ced6eb; width: 100%; }
+        .navbar h1 { font-size: 1.4rem; color: #4b5266; font-weight: 600; }
+        .navbar a { color: #4b5266; text-decoration: none; font-weight: 600; font-size: 0.95rem; }
+        .navbar a:hover { color: #2b303c; }
+
+        /* Contenedor Centrado Absoluto */
+        .main-wrapper { flex: 1; display: flex; justify-content: center; align-items: center; padding: 40px 20px; }
+        .main-content { max-width: 650px; width: 100%; }
+        
+        .section-card { background: white; padding: 30px; border-radius: 16px; box-shadow: 0 8px 20px rgba(180, 190, 215, 0.4); margin-bottom: 25px; }
+        .section-title { font-size: 1.3rem; color: #4b5266; margin-bottom: 20px; font-weight: 600; text-align: center; }
+        
+        /* Zona de carga */
+        .upload-zone { border: 2px dashed #ccd4eb; background-color: #f6f8fd; border-radius: 12px; padding: 25px; text-align: center; margin-bottom: 20px; }
+        .upload-icon { font-size: 2.2rem; color: #abb7db; margin-bottom: 10px; display: block; }
+        .upload-zone p { color: #7e879e; margin-bottom: 15px; font-size: 0.9rem; }
+        
+        input[type="file"] { display: block; margin: 0 auto 15px auto; font-size: 0.9rem; color: #5a6275; }
+        
+        .btn-lavender { background-color: #b2b2e6; color: white; border: none; padding: 12px; font-size: 1rem; font-weight: 600; border-radius: 25px; cursor: pointer; transition: background 0.2s; width: 100%; }
+        .btn-lavender:hover { background-color: #9a9ae0; }
+
+        /* Gestión de Archivos (Lista Estilizada) */
+        .files-list { list-style: none; margin-top: 10px; }
+        .file-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border-bottom: 1px solid #eef1f8; font-size: 0.95rem; color: #4b5266; }
+        .file-item:last-child { border-bottom: none; }
+        .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 70%; }
+        
+        /* Botón Eliminar Rojo Pastel */
+        .btn-delete { background-color: #fcdbd9; color: #c94c4c; border: none; padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s; }
+        .btn-delete:hover { background-color: #fa8e8e; color: white; }
+
+        footer { text-align: center; padding: 20px; font-size: 0.85rem; color: #7e879e; margin-top: auto; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>DOCUPASTEL PORTAL</h1>
+    <a href="/logout">Cerrar Sesión</a>
+</nav>
+
+<div class="main-wrapper">
+    <div class="main-content">
+        
+        <div class="section-card">
+            <h2 class="section-title">Subir Archivos</h2>
+            <form action="/api/upload" method="POST" enctype="multipart/form-data">
+                <div class="upload-zone">
+                    <span class="upload-icon">↑</span>
+                    <p>Formatos: PDF, Word, Excel, PPT, Imágenes</p>
+                    <input type="file" name="archivo" required>
+                </div>
+                <button type="submit" class="btn-lavender">Subir Archivo</button>
+            </form>
+        </div>
+
+        <div class="section-card">
+            <h2 class="section-title">Gestión de Archivos</h2>
+            <ul id="admin-files-list" class="files-list">
+                </ul>
+        </div>
+
+    </div>
+</div>
+
+<footer>
+    Política de Privacidad &nbsp;&bull;&nbsp; Panel Admin
+</footer>
+
+<script>
+    async function checkAdmin() {
+        const res = await fetch('/api/current-user');
+        const user = await res.json();
+        
+        if (!user || user.role !== 'admin') {
+            alert("No tienes permiso para ver esta sección.");
+            window.location.href = '/index.html';
+        } else {
+            loadAdminFiles();
+        }
+    }
+
+    async function loadAdminFiles() {
+        const res = await fetch('/api/files');
+        const files = await res.json();
+        const list = document.getElementById('admin-files-list');
+        list.innerHTML = '';
+
+        if(files.length === 0) {
+            list.innerHTML = '<li style="text-align:center; color:gray; padding:10px; list-style:none;">No has subido ningún archivo aún.</li>';
+            return;
+        }
+
+        // Nota: El backend en req.files nos devuelve la URL que contiene el nombre real del archivo en el disco.
+        files.forEach(file => {
+            // Extraemos el nombre real del archivo en el disco desde la URL (/downloads/XXXX-nombre.ext)
+            const systemName = file.url.replace('/downloads/', '');
+
+            const li = document.createElement('li');
+            li.className = 'file-item';
+            li.innerHTML = `
+                <span class="file-name" title="${file.name}">${file.name}</span>
+                <button class="btn-delete" onclick="deleteFile('${systemName}')">Eliminar</button>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    // Función para enviar la orden de eliminar al servidor
+    async function deleteFile(filename) {
+        if (!confirm('¿Estás seguro de que deseas eliminar este archivo?')) return;
+
+        const res = await fetch('/api/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            loadAdminFiles(); // Recarga la lista automáticamente
+        } else {
+            alert(data.message);
+        }
+    }
+
+    checkAdmin();
+</script>
+</body>
+</html>
