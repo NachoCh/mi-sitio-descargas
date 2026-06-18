@@ -71,11 +71,12 @@ app.get('/api/current-user', (req, res) => {
 // --- RUTAS DE ARCHIVOS ---
 
 // Subir Archivo (Solo Admin)
-app.post('/api/upload', upload.single('archivo'), (req, res) => {
+// Subir Múltiples Archivos (Solo Admin)
+app.post('/api/upload', upload.array('archivos'), (req, res) => {
     if (!req.session.user || req.session.user.role !== 'admin') {
         return res.status(403).send('No autorizado');
     }
-    if (!req.file) {
+    if (!req.files || req.files.length === 0) {
         return res.status(400).send('No se seleccionó ningún archivo');
     }
     res.redirect('/admin.html');

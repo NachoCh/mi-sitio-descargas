@@ -31,7 +31,7 @@
         .btn-lavender { background-color: #b2b2e6; color: white; border: none; padding: 12px; font-size: 1rem; font-weight: 600; border-radius: 25px; cursor: pointer; transition: background 0.2s; width: 100%; }
         .btn-lavender:hover { background-color: #9a9ae0; }
 
-        /* Gestión de Archivos (Lista Estilizada) */
+        /* Gestión de Archivos */
         .files-list { list-style: none; margin-top: 10px; }
         .file-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border-bottom: 1px solid #eef1f8; font-size: 0.95rem; color: #4b5266; }
         .file-item:last-child { border-bottom: none; }
@@ -47,7 +47,7 @@
 <body>
 
 <nav class="navbar">
-    <h1>DOCUPASTEL PORTAL</h1>
+    <h1>Decoracion</h1>
     <a href="/logout">Cerrar Sesión</a>
 </nav>
 
@@ -59,10 +59,10 @@
             <form action="/api/upload" method="POST" enctype="multipart/form-data">
                 <div class="upload-zone">
                     <span class="upload-icon">↑</span>
-                    <p>Formatos: PDF, Word, Excel, PPT, Imágenes</p>
-                    <input type="file" name="archivo" required>
+                    <p>Puedes seleccionar varios archivos a la vez (PDF, Word, Excel, etc.)</p>
+                    <input type="file" name="archivos" multiple required>
                 </div>
-                <button type="submit" class="btn-lavender">Subir Archivo</button>
+                <button type="submit" class="btn-lavender">Subir Archivos</button>
             </form>
         </div>
 
@@ -103,9 +103,7 @@
             return;
         }
 
-        // Nota: El backend en req.files nos devuelve la URL que contiene el nombre real del archivo en el disco.
         files.forEach(file => {
-            // Extraemos el nombre real del archivo en el disco desde la URL (/downloads/XXXX-nombre.ext)
             const systemName = file.url.replace('/downloads/', '');
 
             const li = document.createElement('li');
@@ -118,7 +116,6 @@
         });
     }
 
-    // Función para enviar la orden de eliminar al servidor
     async function deleteFile(filename) {
         if (!confirm('¿Estás seguro de que deseas eliminar este archivo?')) return;
 
@@ -130,7 +127,7 @@
         const data = await res.json();
 
         if (data.success) {
-            loadAdminFiles(); // Recarga la lista automáticamente
+            loadAdminFiles();
         } else {
             alert(data.message);
         }
